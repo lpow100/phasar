@@ -2,6 +2,8 @@ import type { Server, IncomingMessage, ServerResponse } from 'node:http';
 import { type Server as WSSever, WebSocketServer, WebSocket } from 'ws';
 import { Pool } from 'pg';
 
+const unknownUserId = '0';
+
 interface IncomingRigelMessage {
   session_id: string;
   message: any;
@@ -52,7 +54,7 @@ async function parseStarMessage(wss:WSSever<typeof WebSocket, typeof IncomingMes
         if (userResult.rowCount === 0) {
             console.warn('Unknown session_id:', session_id);
             saved = await pool.query(
-                'INSERT INTO rigel_messages (message, user_id) VALUES ($1, 4) RETURNING *',
+                'INSERT INTO rigel_messages (message, user_id) VALUES ($1, ' + unknownUserId + ') RETURNING *',
                 [message]
             );
         } else {

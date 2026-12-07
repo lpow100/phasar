@@ -43,7 +43,8 @@ const ChatHome: React.FC = () => {
 
     const sendMessage = () => {
         if (ws && ws.readyState === WebSocket.OPEN && input.trim() !== '') {
-            const session_id = getCookieValue('RigelSessionID');
+            const cookies_session_id = getCookieValue('RigelSessionID');
+            const session_id = cookies_session_id === "" ? "0" : cookies_session_id
             ws.send(JSON.stringify({ type:"star", message: {text: input}, session_id }));
             setInput('');
         }

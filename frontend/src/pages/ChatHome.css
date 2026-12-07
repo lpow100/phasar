@@ -7,13 +7,13 @@
 }
 
 .messages {
-    width: 40vh;
+    width: 65vw;
 }
 
 .star {
     background-color: #2C2C2C;
     border-radius: 1em;
-    width: 40vw;
+    width: 70vw;
     display: flex;
     flex-direction: column; /* Keeps the title and box stacked vertically */
     align-items: center;    /* This centers the children horizontally */

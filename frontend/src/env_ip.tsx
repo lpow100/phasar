@@ -2,8 +2,8 @@
  * Utility to manage backend URLs for HTTP and WebSockets
  */
 
-// Prefix based on your build tool (Vite vs CRA)
-const BASE_URL = import.meta.env.MY_IP || 'http://localhost:3000';
+// Vite exposes only VITE_-prefixed variables to browser code.
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 /**
  * Returns the full HTTP URL for API requests

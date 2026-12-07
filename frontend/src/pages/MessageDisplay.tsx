@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getHttpUrl } from '../env_ip';
 
 const getUsersName = async (id: number): Promise<string> => {
-    if (id === 4) return "Anonymous";
+    if (id === 0) return "Anonymous";
     if (!id) return "";
 
     try {

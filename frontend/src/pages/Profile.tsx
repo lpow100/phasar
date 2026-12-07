@@ -18,7 +18,7 @@ export default function Profile() {
 
     // Helper to fetch username
     const getUsersName = async (id: number): Promise<string> => {
-        if (id === 4) return "Anonymous";
+        if (id === 0) return "Anonymous";
         if (!id) return "";
 
         try {
