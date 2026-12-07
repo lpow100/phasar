@@ -31,7 +31,7 @@ pool.query('SELECT NOW()', (err) => {
 const app = express();
 app.use(express.json());
 const upload_pfp = multer({ dest: 'user_images/profile_pictures/' });
-const port = 3000;
+const port = 30001;
 
 app.use(express.json());
 if (process.env.MY_IP) {
