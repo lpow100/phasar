@@ -35,7 +35,9 @@ const ChatHome: React.FC = () => {
             }
         };
 
-        websocket.onclose = () => console.log('Disconnected from WebSocket server');
+        websocket.onclose = ({ code, reason, wasClean }) => {
+            console.log('Chat WebSocket closed', { code, reason, wasClean });
+        };
         websocket.onerror = (err) => console.error('WebSocket error:', err);
 
         return () => websocket.close();
