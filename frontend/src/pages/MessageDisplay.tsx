@@ -49,7 +49,7 @@ const getUsersNameColor = async (id: number): Promise<{ color: string }> => {
 
         if (!response.ok) {
             console.error("Server error:", await response.text());
-            return "Error!";
+            return {color: "#cdd6f4"};
         }
 
         const json = await response.json();

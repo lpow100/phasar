@@ -24,11 +24,20 @@ function initializeWebSockets(server:Server<typeof IncomingMessage, typeof Serve
     wss.once('close', () => clearInterval(heartbeat));
 
     wss.on('connection', async (ws: WebSocket) => {
-        const messages = (await pool.query(`
-            SELECT * FROM rigel_messages
-            ORDER BY created_at ASC
-            LIMIT 50`));
-        ws.send(JSON.stringify({ type: 'history', messages:messages.rows }));
+        ws.on('error', (err) => console.error('Chat WebSocket error:', err));
+
+        try {
+            const messages = await pool.query(`
+                SELECT * FROM rigel_messages
+                ORDER BY created_at ASC
+                LIMIT 50`);
+            if (ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({ type: 'history', messages: messages.rows }));
+        } catch (err) {
+            console.error('Could not load chat history:', err);
+            ws.close(1011, 'Could not load chat history');
+            return;
+        }
         ws.on('message', async (rawMessage: Buffer) => {
             const messageString = rawMessage.toString();
 
@@ -45,7 +54,14 @@ function initializeWebSockets(server:Server<typeof IncomingMessage, typeof Serve
 
             if (type == "star") parseStarMessage(wss,session_id,message.text,pool);
             else if (type == "clusters") parseStarMessage(wss,session_id,message.text,pool);
-            else if (type == "join_cluster") respondClusterHistory(ws,message,pool);
+            else if (type == "join_cluster") {
+                try {
+                    await respondClusterHistory(ws, message, pool);
+                } catch (err) {
+                    console.error('Could not load cluster history:', err);
+                    ws.close(1011, 'Could not load cluster history');
+                }
+            }
             else if (type == "clusters_send") parseClusterMessage(wss,session_id,message.urlGroupId,message.text,pool);
             else {
                 console.log(`I don't know what to do with message type: ${type}`)

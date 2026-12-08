@@ -75,7 +75,7 @@ function Friends() {
             
             // Check your nesting! 
             // Based on your previous backend code: { user: { username: "..." } }
-            return json.username.username || "Invalid User!";
+            return json.data || "Invalid User!";
 
         } catch (err) {
             console.error("Network failed:", err);

@@ -73,8 +73,8 @@ app.post('/register', async (req: Request, res: Response) => {
 
         // 2. Insert into DB
         const result = await pool.query(
-            'INSERT INTO users (username, password, email) VALUES ($1, $2, $3) RETURNING id, username',
-            [username, hashedPassword, email]
+            'INSERT INTO users (username, password, email, role) VALUES ($1, $2, $3, $4) RETURNING id, username',
+            [username, hashedPassword, email, 1]
         );
 
         res.status(201).json(result.rows[0]);
@@ -301,7 +301,7 @@ app.get('/get-user-groups', async (req: Request, res:Response) => {
         [session_id]
     )).rows[0].id;
 
-    if (!session_id) return res.status(401).json({ error: 'Access denied. Bad id.' });
+    if (!user_id) return res.status(401).json({ error: 'Access denied. Bad id.' });
 
     const groups = (await pool.query(
         'SELECT group_id FROM group_members WHERE user_id = $1',
@@ -364,31 +364,57 @@ interface UploadPfpRequest {
 }
 
 app.post('/upload_pfp', upload_pfp.single('image'), async (req: Request, res: Response) => {
-  const file = req.file;
-  const { session_id } = req.body as UploadPfpRequest;
+    const file = req.file;
+    const { session_id } = req.body as UploadPfpRequest;
 
-  if (!file) {
-    return res.status(400).send('No file uploaded.');
-  }
+    if (!file) {
+        return res.status(400).send('No file uploaded.');
+    }
 
-  console.log('File received:', file.originalname);
+    console.log('File received:', file.originalname);
 
-  const image_id = await pool.query(
-    'INSERT INTO images (filename, type) VALUES ($1, $2) RETURNING id',
-    [file.filename,'pfp']
-  );
+    const image_id = await pool.query(
+        'INSERT INTO images (filename, type) VALUES ($1, $2) RETURNING id',
+        [file.filename,'pfp']
+    );
 
-  console.log(image_id.rows[0].id, session_id);
+    console.log(image_id.rows[0].id, session_id);
 
- await pool.query(
-    'UPDATE users SET pfp_image = $1 WHERE session_id = $2',
-    [image_id.rows[0].id, session_id]
-  );
+    await pool.query(
+        'UPDATE users SET pfp_image = $1 WHERE session_id = $2',
+        [image_id.rows[0].id, session_id]
+    );
   
-  res.status(200).json({
-    message: 'File uploaded successfully',
-    filename: file.filename
-  });
+    res.status(200).json({
+        message: 'File uploaded successfully',
+        filename: file.filename
+    });
+});
+
+app.get('/get-anon-user', async (req: Request, res: Response) => {
+    const result = await pool.query(
+        'SELECT MAX(id) AS recentuser FROM users;'
+    );
+    let id = 0
+    if (result.rowCount === null || result.rowCount <= 0) id = 1;
+    else id = result.rows[0].recentuser + 1;
+
+    id ^= id >> 16; id *= 0x7feb352d; id ^= id >> 15; id *= 0x846ca68b; id ^= id >> 16;
+    const creationResult = await pool.query(
+        'INSERT INTO users (username, password, email, role) VALUES ($1, $2, $3, $4) RETURNING id, username',
+        ["anonymous " + id.toString(), '!disabled', "unkown", 0]
+    );
+
+    if (creationResult.rowCount === null || creationResult.rowCount <= 0) return res.status(500).send("Could not create user");
+
+
+    const sessionId = crypto.randomBytes(16).toString('base64url');
+    await pool.query(
+        'UPDATE users SET session_id = $1 WHERE id = $2',
+        [sessionId,creationResult.rows[0].id]
+    );
+
+    return res.status(200).json({ session_id:sessionId });
 });
 
 server.listen(port, () => {
