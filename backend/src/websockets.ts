@@ -12,6 +12,17 @@ interface IncomingRigelMessage {
 
 function initializeWebSockets(server:Server<typeof IncomingMessage, typeof ServerResponse>, pool:Pool) {
     const wss = new WebSocketServer({ server });
+
+    const heartbeat = setInterval(() => {
+        for (const socket of wss.clients) {
+            if (socket.readyState === WebSocket.OPEN) {
+                socket.ping();
+            }
+        }
+    }, 25_000);
+
+    wss.once('close', () => clearInterval(heartbeat));
+
     wss.on('connection', async (ws: WebSocket) => {
         const messages = (await pool.query(`
             SELECT * FROM rigel_messages
