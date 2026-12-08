@@ -1,3 +1,5 @@
+import { getHttpUrl } from "./frontend/src/env_ip";
+
 export const getCookieValue = (name:string) => (
   document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)')?.pop() || ''
 )
@@ -17,7 +19,7 @@ export async function getUser(): Promise<number | null> {
     if (!session_id) return null;
 
     try {
-        const response = await fetch('http://localhost:3000/verify-session-id', {
+        const response = await fetch(getHttpUrl() +'/verify-session-id', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ session_id }),
