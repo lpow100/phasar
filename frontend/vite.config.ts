@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
+    cors: true,
     allowedHosts: [
       'rigel.shellcode.network' // Exact hostname match
     ],
