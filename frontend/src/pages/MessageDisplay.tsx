@@ -23,7 +23,7 @@ const getUsersName = async (id: number): Promise<string> => {
         
         // Check your nesting! 
         // Based on your previous backend code: { user: { username: "..." } }
-        return json.username.username || "Invalid User!";
+        return json.data.username || "Invalid User!";
 
     } catch (err) {
         console.error("Network failed:", err);
@@ -31,14 +31,55 @@ const getUsersName = async (id: number): Promise<string> => {
     }
 }
 
+const getUsersNameColor = async (id: number): Promise<{ color: string }> => {
+    const admin = '#f9e2af';
+    const user = '#cba6f7';
+
+    if (id === 0) return {color: "#cdd6f4"};
+    if (!id) return {color: "#cdd6f4"};
+
+    try {
+        const response = await fetch(getHttpUrl(`get-user-info/${id}`), {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                // Don't forget your session token here eventually!
+            },
+        });
+
+        if (!response.ok) {
+            console.error("Server error:", await response.text());
+            return "Error!";
+        }
+
+        const json = await response.json();
+        
+        // Check your nesting! 
+        // Based on your previous backend code: { user: { username: "..." } }
+        if (json.data.role === null) return {color: "#cdd6f4"};
+        if (json.data.role === 1) return {color: user};
+        if (json.data.role === 3) return {color: admin};
+        return {color: "#cdd6f4"};
+
+    } catch (err) {
+        console.error("Network failed:", err);
+        return {color: "#cdd6f4"};
+    }
+}
+
 const UserName = ({ userId }: { userId: number }) => {
     const [name, setName] = useState("...");
+    const [nameColor, setNameColor] = useState({color: "#cdd6f4"});
 
     useEffect(() => {
         getUsersName(userId).then(setName);
     }, [userId]);
 
-    return <span>{name}</span>;
+    useEffect(() => {
+        getUsersNameColor(userId).then(setNameColor);
+    }, [userId]);
+
+    return <span style={nameColor}>{name}</span>;
 };
 
 interface Message {
@@ -54,7 +95,7 @@ interface MessageDisplayProps {
 
 const MessageDisplay: React.FC<MessageDisplayProps> = ({ message }) => {
     return (
-        <div >
+        <div id={message.id.toString()}>
             <img 
                 src={getHttpUrl(`user-pfp/${message.user_id}`)} 
                 alt="Profile" 

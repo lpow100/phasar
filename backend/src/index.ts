@@ -164,9 +164,9 @@ app.get('/get-user-info/:userid', async (req: Request, res:Response) => {
     }
 
     try {
-        const user = await pool.query('SELECT username FROM users WHERE id = $1', [+targetUser]);
+        const user = await pool.query('SELECT username, role FROM users WHERE id = $1', [+targetUser]);
 
-        return res.status(200).json({ username:user.rows[0]});
+        return res.status(200).json({ data:user.rows[0]});
     } catch (err) {
         console.error(err);
         return res.status(500).json({ error:"Get user failed" });
