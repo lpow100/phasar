@@ -11,13 +11,6 @@
 }
 
 /* The Mask: Its only job is to turn the square image into a circle */
-.circle-cropper {
-  	width: 100%;
-  	height: 100%;
-  	border-radius: 50%;
-  	overflow: hidden;
-  	position: relative; /* Keep this to ensure image fills correctly */
-}
 
 .base-img {
   width: 100%;
@@ -50,7 +43,7 @@
   	height: 100%;
   	/* Match the circle shape manually if needed, or leave square for a "glow" */
   	border-radius: 50%; 
-  	background: radial-gradient(circle at 90% 90%, rgba(255,255,255,1) 0%,rgba(255,255,255,1) 15%, rgba(255,255,255,0) 16%);
+  background: radial-gradient(circle at 90% 90%, var(--mocha-text) 0%,var(--mocha-text) 15%, transparent 16%);
   	pointer-events: none;
   	z-index: 1;
 }
@@ -65,18 +58,25 @@
 }
 
 .centered-element {
-    position: absolute;
+    position: fixed;
     top: 50%;
     left: 50%;
     width: 50vw;
-    height: 50vh;
+    height: 70vh;
     transform: translate(-50%, -50%);
     margin: 0;
-    z-index: 3;
+    z-index: 10000;
     font-weight: bold;
-    background-color: #303030;
+    background-color: var(--mocha-surface-0);
     border-radius: 15px; 
   
+}
+
+.backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 55%);
+    z-index: 9999;
 }
 
 .popup-header {
@@ -88,8 +88,8 @@
     height: 50px;          /* Using px for height makes curves look better! */
     margin: 1.5%;
     border-radius: 12px;   /* Fixed px radius for perfect corners */
-    background-color: #404040;
-    color: white;
+    background-color: var(--mocha-surface-1);
+    color: var(--mocha-text);
 }
 .close-button {
     margin-left: auto;     /* The Magic Trick: Pushes the X to the far right */

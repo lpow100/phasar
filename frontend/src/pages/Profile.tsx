@@ -1,4 +1,6 @@
-import { useState, useEffect, type MouseEventHandler } from "react";
+import DisplayName from "../components/DisplayName";
+import ProfilePicture, { defaultProfilePicture } from "../components/ProfilePicture";
+import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import pencil from "../assets/edit_pencil.png";
 import './Profile.css';
@@ -9,38 +11,12 @@ import { getHttpUrl } from "../env_ip";
 
 export default function Profile() {
     // Start with a leading slash for public folder access
-    const [imagePath, setImagePath] = useState("/user_images/profile_pictures/defaultPfp.jpg");
+    const [imagePath, setImagePath] = useState(defaultProfilePicture);
     const [searchParams] = useSearchParams();
     const [shouldShowPopup, setShowPopup] = useState(false);
     const [uploadPfpFile, setUploadPfpFile] = useState<File|null>(null);
     
     const urlUserId = parseInt(searchParams.get('user-id') || '0');
-
-    // Helper to fetch username
-    const getUsersName = async (id: number): Promise<string> => {
-        if (id === 0) return "Anonymous";
-        if (!id) return "";
-
-        try {
-            const response = await fetch(getHttpUrl(`get-user-info/${id}`));
-            if (!response.ok) return "Error!";
-            const json = await response.json();
-            return json.username.username || "Invalid User!";
-        } catch (err) {
-            console.error("Network failed:", err);
-            return "Connection Error";
-        }
-    }
-
-    // Sub-component for the name to avoid re-rendering the whole profile
-    const UserName = ({ userId }: { userId: number }) => {
-        const [name, setName] = useState("...");
-        useEffect(() => {
-            getUsersName(userId).then(setName);
-        }, [userId]);
-        return <span>{name}</span>;
-    };
-
 
     useEffect(() => {
         setImagePath(getHttpUrl(`user-pfp/${urlUserId}`))
@@ -85,47 +61,34 @@ export default function Profile() {
     const PfpChangePopup = ({shouldShow}: {shouldShow: boolean}) => {
         if (shouldShow)
             return (
-                <div className="centered-element">
-                    <div className="popup-header">
-                        <strong>Edit Profile Picture</strong>
-                        <strong className="close-button" onClick={HandleStopEdit}>X</strong>
+                <>
+                    <div className="backdrop" aria-hidden="true" />
+                    <div className="centered-element">
+                        <div className="popup-header">
+                            <strong>Edit Profile Picture</strong>
+                            <strong className="close-button" onClick={HandleStopEdit}>X</strong>
+                        </div>
+                        <ProfilePicture src={imagePath} className="img-preview" />
+                        <hr/>
+                        <label>Choose new profile picture file</label>
+                        <br/>
+                        <input type='file' onChange={handleFileSelected}/>
+                        <br/><br/>
+                        <button onClick={uploadFile}>Set new profile picture</button>
                     </div>
-                    <img 
-                        src={imagePath} 
-                        alt="Profile" 
-                        className="img-preview" 
-                        onError={(e) => {
-                            // Fallback if the specific user image is missing in public folder
-                            e.currentTarget.src = "/user_images/profile_pictures/defaultPfp.jpg";
-                        }}
-                    />
-                    <hr/>
-                    <label>Choose new profile picture file</label>
-                    <br/>
-                    <input type='file' onChange={handleFileSelected}/>
-                    <br/><br/>
-                    <button onClick={uploadFile}>Set new profile picture</button>
-                </div>
+                </>
             );
         else return <></>;
     }
 
     return (
         <div className="centered">
-            <h1><UserName userId={urlUserId}/></h1>
+            <h1><DisplayName kind="user" id={urlUserId} /></h1>
 
             <div className="component-wrapper">
                 {/* Layer 1: The Cropped Image */}
                 <div className="circle-cropper">
-                    <img 
-                        src={imagePath} 
-                        alt="Profile" 
-                        className="base-img" 
-                        onError={(e) => {
-                            // Fallback if the specific user image is missing in public folder
-                            e.currentTarget.src = "/user_images/profile_pictures/defaultPfp.jpg";
-                        }}
-                    />
+                    <ProfilePicture src={imagePath} className="base-img" />
                 </div>
 
                 {/* Layer 2: The Gradient (aligned to the pencil) */}

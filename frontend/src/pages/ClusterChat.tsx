@@ -1,22 +1,16 @@
+import DisplayName from "../components/DisplayName";
+import useScrollToBottom from "../hooks/useScrollToBottom";
 import { useEffect, useRef, useState } from 'react';
 import { getCookieValue } from '../../../cookie-funcs.ts';
 import { useSearchParams } from 'react-router-dom';
 import './ChatHome.css';
-import MessageDisplay from './MessageDisplay.tsx';
-import { getHttpUrl, getWsUrl } from '../env_ip.tsx';
-
-interface Message {
-    id: number;
-    message: string;
-    created_at: string; // we’ll format this later
-    user_id: number;
-    group_id: number;
-}
+import MessageDisplay, { type Message } from './MessageDisplay.tsx';
+import { getWsUrl } from '../env_ip.tsx';
 
 const ClusterChat: React.FC = () => {
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
-    const [ws, setWs] = useState<WebSocket | null>(null);
+    const socketRef = useRef<WebSocket | null>(null);
     const [searchParams] = useSearchParams();
     
     // Get the Group ID once from the URL
@@ -29,7 +23,7 @@ const ClusterChat: React.FC = () => {
         }
 
         const websocket = new WebSocket(getWsUrl());
-        setWs(websocket);
+        socketRef.current = websocket;
 
         websocket.onopen = () => {
             console.log(`Connected to Cluster: ${urlGroupId}`);
@@ -55,10 +49,14 @@ const ClusterChat: React.FC = () => {
             }
         };
 
-        return () => websocket.close();
+        return () => {
+            socketRef.current = null;
+            websocket.close();
+        };
     }, [urlGroupId]); // Re-run if the user switches groups in the UI
 
     const sendMessage = () => {
+        const ws = socketRef.current;
         if (ws?.readyState === WebSocket.OPEN && input.trim() !== '' && urlGroupId !== 0) {
             const session_id = getCookieValue('RigelSessionID');
             
@@ -80,60 +78,12 @@ const ClusterChat: React.FC = () => {
         if (e.key === 'Enter') sendMessage();
     };
 
-    const messagesEndRef = useRef<HTMLDivElement | null>(null);
+    const messagesEndRef = useScrollToBottom(messages);
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
-
-    useEffect(() => {
-        scrollToBottom();
-    }, [messages]);
-
-    const getGroupssName = async (id: number): Promise<string> => {
-        if (id === 0) return "Anonymous";
-        if (!id) return "";
-
-        try {
-            const response = await fetch(getHttpUrl(`get-group-name/${id}`), {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    // Don't forget your session token here eventually!
-                },
-            });
-
-            if (!response.ok) {
-                console.error("Server error:", await response.text());
-                return "Error!";
-            }
-
-            const json = await response.json();
-            
-            // Check your nesting! 
-            // Based on your previous backend code: { user: { username: "..." } }
-            return json.groupname.name || "Invalid User!";
-
-        } catch (err) {
-            console.error("Network failed:", err);
-            return "Connection Error";
-        }
-    }
-
-    const GroupName = ({ groupId }: { groupId: number }) => {
-        const [name, setName] = useState("...");
-
-        useEffect(() => {
-            getGroupssName(groupId).then(setName);
-        }, [groupId]);
-
-        return <span>{name}</span>;
-    };
-    
     return (
         <div className="cluster-chat">
             <div style={{margin:10}}>
-                <h2><GroupName groupId={urlGroupId}/></h2>
+                <h2><DisplayName kind="group" id={urlGroupId} /></h2>
                 <button><strong>+</strong> Add</button>
             </div>
             <div className="messages scrollable">

@@ -1,38 +1,59 @@
 import { useState, useEffect } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useSearchParams } from "react-router-dom";
 import { getUser } from "../../../cookie-funcs";
+import ProfilePicture, { defaultProfilePicture } from "../components/ProfilePicture";
 import './Header.css';
+import { getHttpUrl } from "../env_ip";
 
 function Header() {
-    const [navigation, setNavigation] = useState(<></>)
+    const [rightNavigation, setRightNavigation] = useState(
+        <nav className="nav-right">
+            <NavLink to="/register" >Register</NavLink> | <NavLink to="/login" >Login</NavLink> 
+        </nav>
+    );
+    const [leftNavigation, setLeftNavigation] = useState(
+        <nav className="nav-left"></nav>
+    );
 
-    const getNav = () => {
-        getUser().then((user_id) => {
-            if (!user_id) {
-                setNavigation(
-                    <nav>
-                        <NavLink to="/about" >About</NavLink> | <NavLink to="/register" >Register</NavLink> | <NavLink to="/login" >Login</NavLink> 
-                    </nav>
-                );
-            } else {
-                const profilePath = `/profile?user-id=${user_id}`;
-                setNavigation(
-                    <nav>
-                        <NavLink to="/about" >About</NavLink> | <NavLink to={profilePath} >Profile</NavLink> | <NavLink to="/clusters" >Clusters</NavLink> 
-                    </nav>
-                );
-            }
-        })
-    }
+    const [imagePath, setImagePath] = useState(defaultProfilePicture);
+    
+    const [searchParams] = useSearchParams();
+    const [userId, setUserId] = useState<number | null>(null);
 
     useEffect(() => {
-        getNav();
+        let active = true;
+        getUser().then(id => {
+            if (active) {
+                setUserId(id);
+                setImagePath(getHttpUrl(`user-pfp/${id}`));
+            }
+        });
+        setLeftNavigation(
+            <nav className="nav-left">
+                <NavLink to="/clusters" >Clusters</NavLink> 
+            </nav>
+        );
+        return () => { active = false; };
     }, []);
+
+    useEffect(() => {
+        if (userId === null) return;
+        const profilePath = `/profile?user-id=${userId}`;
+        setRightNavigation(
+            <nav className="nav-right">
+                <NavLink to={profilePath} className="route-pfp-circle-cropper">
+                    <ProfilePicture src={imagePath} className="base-img" />
+                </NavLink>
+            </nav>
+        );
+    }, [userId]);
+
     
     return (
         <header className="header">
-            <h1><NavLink style={{color: "#FFFFFF"}} to="/" >Rigel</NavLink></h1>
-            {navigation}
+            {leftNavigation}
+            <NavLink to="/" ><h1>Rigel</h1></NavLink>
+            {rightNavigation}
         </header>
     )
 }

@@ -1,8 +1,9 @@
 .header {
-  background-color: #333;
-  color: white;
-  display: flex;
-  justify-content: space-between;
+  background-color: var(--mocha-surface-0);
+  color: var(--mocha-text);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+
   align-items: center;
   padding: 0 20px;
   height: 60px;
@@ -17,39 +18,46 @@
   z-index: 9999; /* Ensures it stays above all other content */
 }
 
-
-/* 1. Left Spacer: Forces H1 to stay centered */
-.header::before {
-  content: "";
-  flex: 1;
-}
-
 /* 2. Central H1 */
 .header h1 {
   flex: 1;                     /* Takes up middle space */
   text-align: center;
   margin: 0;
-  font-size: 1.8rem;
+  font-size: 2.9rem;
+  font-weight: 750;
+  color: var(--mocha-blue);
 }
 
-.header h1 a {
-  text-decoration: none;
-}
-
-/* 3. Right Navigation */
 .header nav {
+  gap: 10px;
+  font-weight: 500;
+  align-items: center;
+}
+
+.nav-left {
+  flex: 1;                     /* Takes up right space */
+  display: flex;
+  justify-content: flex-start;   /* Aligns links to the far right */
+}
+
+.nav-right {
   flex: 1;                     /* Takes up right space */
   display: flex;
   justify-content: flex-end;   /* Aligns links to the far right */
-  gap: 10px;
-  font-weight: 500;
 }
 
 .header nav a {
-  color: white;
+  color: var(--mocha-text);
   text-decoration: none;
 }
 
 .header nav a:hover {
   text-decoration: underline;
+}
+
+.route-pfp-circle-cropper {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
 }

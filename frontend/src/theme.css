@@ -1,0 +1,14 @@
+:root {
+  --mocha-crust: #11111b;
+  --mocha-mantle: #181825;
+  --mocha-base: #1e1e2e;
+  --mocha-surface-0: #313244;
+  --mocha-surface-1: #45475a;
+  --mocha-overlay-1: #7f849c;
+  --mocha-text: #cdd6f4;
+  --mocha-blue: #89b4fa;
+  --mocha-lavender: #b4befe;
+  --mocha-sky: #89dceb;
+  --mocha-mauve: #cba6f7;
+  --mocha-yellow: #f9e2af;
+}

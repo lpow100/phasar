@@ -139,12 +139,13 @@ app.post('/verify-session-id', async (req: Request, res: Response) => {
 
     try {
         const result = await pool.query(
-            'SELECT id FROM users WHERE session_id = $1',
+            'SELECT id, role FROM users WHERE session_id = $1',
             [session_id]
         );
 
         // 1. Check if we actually found a row
         if (result.rows.length > 0) {
+            if (result.rows[0].role === 0) return res.status(400).json({ error:'anonymous account is temporary!' });
             // 2. Return the specific value, not the whole result object
             return res.status(200).json({ user_id: result.rows[0].id });
         } else {
@@ -212,10 +213,16 @@ app.post('/add-friend', async (req: Request, res: Response) => {
         [session_id]
     )).rows[0].id;
 
-    const target_id = (await pool.query(
+    const target_response = (await pool.query(
         'SELECT id FROM users WHERE username = $1',
         [username]
-    )).rows[0].id;
+    ));
+
+    if (target_response.rowCount === null || target_response.rowCount < 1) {
+        return res.status(400).json({ error: 'No user found unnder that username' })
+    }
+
+    const target_id = target_response.rows[0].id;
 
     const friendship = (await pool.query(
         'SELECT status FROM friendships WHERE (user_1 = $1 AND user_2 = $2) OR (user_1 = $2 AND user_2 = $1)',
