@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { NavLink, useSearchParams } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { getUser } from "../../../cookie-funcs";
 import ProfilePicture, { defaultProfilePicture } from "../components/ProfilePicture";
 import './Header.css';
@@ -17,7 +17,6 @@ function Header() {
 
     const [imagePath, setImagePath] = useState(defaultProfilePicture);
     
-    const [searchParams] = useSearchParams();
     const [userId, setUserId] = useState<number | null>(null);
 
     useEffect(() => {
