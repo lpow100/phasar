@@ -3,7 +3,6 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Register from './pages/Register';
 import Login from './pages/Login';
 import Home from './pages/Home';
-import Friends from './pages/Friends';
 import Cluster from './pages/Clusters';
 import ClusterChat from './pages/ClusterChat';
 import Header from './pages/Header';

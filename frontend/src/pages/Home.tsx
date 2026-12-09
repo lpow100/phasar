@@ -1,11 +1,6 @@
-import { NavLink } from "react-router-dom";
 import ChatHome from "./ChatHome";
-import { getUser } from "../../../cookie-funcs";
-import { useEffect, useState } from "react";
 
 function Home() {
-    
-
     return (
         <>
             <h1>Rigel - The Chat App</h1>

@@ -17,7 +17,6 @@ function Header() {
 
     const [imagePath, setImagePath] = useState(defaultProfilePicture);
     
-    const [searchParams] = useSearchParams();
     const [userId, setUserId] = useState<number | null>(null);
 
     useEffect(() => {
