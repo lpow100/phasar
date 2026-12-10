@@ -1,16 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import useScrollToBottom from "../hooks/useScrollToBottom";
+import { useEffect, useState } from 'react';
 import { getCookieValue, setCookieValue } from '../../../cookie-funcs.ts';
 import './ChatHome.css';
-import MessageDisplay from './MessageDisplay.tsx';
-import { getWsUrl } from '../env_ip.tsx';
-import { getHttpUrl } from '../env_ip';
-
-interface Message {
-    id: number;
-    message: string;
-    created_at: string; // we’ll format this later
-    user_id: number;
-}
+import MessageDisplay, { type Message } from './MessageDisplay.tsx';
+import { getHttpUrl, getWsUrl } from '../env_ip';
 
 const ChatHome: React.FC = () => {
     const [messages, setMessages] = useState<Message[]>([]);
@@ -99,15 +92,7 @@ const ChatHome: React.FC = () => {
         if (e.key === 'Enter') sendMessage();
     };
 
-    const messagesEndRef = useRef<HTMLDivElement | null>(null);
-
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
-
-    useEffect(() => {
-        scrollToBottom();
-    }, [messages]);
+    const messagesEndRef = useScrollToBottom(messages);
 
     return (
         <div className="star">

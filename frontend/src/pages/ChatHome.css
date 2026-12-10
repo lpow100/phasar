@@ -2,7 +2,7 @@
     height: 20em; /* or any value */
     overflow-y: auto;
     scroll-behavior: smooth;
-    background-color: #343434;
+    background-color: var(--mocha-surface-0);
     border-radius: 1em;
 }
 
@@ -11,7 +11,7 @@
 }
 
 .star {
-    background-color: #2C2C2C;
+    background-color: var(--mocha-mantle);
     border-radius: 1em;
     width: 70vw;
     display: flex;

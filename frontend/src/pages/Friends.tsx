@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import postJson from "../postJson";
+import DisplayName from "../components/DisplayName";
+import useScrollToBottom from "../hooks/useScrollToBottom";
+import { useEffect, useState } from "react";
 import { getCookieValue, getUser } from "../../../cookie-funcs";
-import { getHttpUrl } from "../env_ip";
+import getSessionJson from "../getSessionJson";
 
 interface Friend {
     id: number;
@@ -8,6 +11,20 @@ interface Friend {
     user_2: number;
     created_at: string; // we’ll format this later
     status: number;
+}
+
+function FriendName({ userId1, userId2 }: { userId1: number; userId2: number }) {
+    const [friendId, setFriendId] = useState<number>();
+
+    useEffect(() => {
+        let active = true;
+        getUser().then(userId => {
+            if (active && userId) setFriendId(userId === userId1 ? userId2 : userId1);
+        });
+        return () => { active = false; };
+    }, [userId1, userId2]);
+
+    return <DisplayName kind="user" id={friendId} />;
 }
 
 function Friends() {
@@ -19,27 +36,8 @@ function Friends() {
         setFriendUsername(event.currentTarget.value);
     }
 
-    const getFriends = async () => {
-        const response = await fetch(getHttpUrl(`get-user-friends`), {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'session_id': `Bearer ${getCookieValue("RigelSessionID")}` 
-            },
-        });
-
-        const json = await response.json();
-        setFriends(json.friendships);
-    }
-
     const addFriend = async () => {
-        const response = await fetch(getHttpUrl(`add-friend`), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ username:friendUsername, session_id:getCookieValue("RigelSessionID") })
-        });
+        const response = await postJson("add-friend", { username:friendUsername.toLowerCase(), session_id:getCookieValue("RigelSessionID") });
 
         const json = await response.json();
         if (response.ok) {
@@ -50,71 +48,10 @@ function Friends() {
     }
 
     useEffect(() => {
-        getFriends();
-    },[])
+        getSessionJson<{ friendships: Friend[] }>("get-user-friends").then(data => setFriends(data.friendships));
+    }, []);
 
-    const getUsersName = async (id: number): Promise<string> => {
-        if (id === 0) return "Anonymous";
-        if (!id) return "";
-
-        try {
-            const response = await fetch(getHttpUrl(`get-user-info/${id}`), {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    // Don't forget your session token here eventually!
-                },
-            });
-
-            if (!response.ok) {
-                console.error("Server error:", await response.text());
-                return "Error!";
-            }
-
-            const json = await response.json();
-            
-            // Check your nesting! 
-            // Based on your previous backend code: { user: { username: "..." } }
-            return json.data || "Invalid User!";
-
-        } catch (err) {
-            console.error("Network failed:", err);
-            return "Connection Error";
-        }
-    }
-
-    const UserName = ({ userId1, userId2 }: { userId1: number, userId2: number }) => {
-        const [name, setName] = useState("...");
-
-        useEffect(() => {
-            const resolveIdsAndFetch = async () => {
-                // 1. Wait for your own user data
-                const my_user = await getUser(); 
-                if (!my_user) return;
-
-                const friendId = (my_user === userId1) ? userId2 : userId1;
-                console.log(my_user);
-
-                // 3. Fetch the name of the friendId
-                const friendName = await getUsersName(friendId);
-                setName(friendName);
-            };
-
-            resolveIdsAndFetch();
-        }, [userId1, userId2]); // Re-run if IDs change
-
-        return <span>{name}</span>;
-    };
-
-    const friendsEndRef = useRef<HTMLDivElement | null>(null);
-    
-    const scrollToBottom = () => {
-        friendsEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
-
-    useEffect(() => {
-        scrollToBottom();
-    }, [Friends]);
+    const friendsEndRef = useScrollToBottom();
 
     return (
         <>
@@ -129,7 +66,7 @@ function Friends() {
                 .filter(friend => friend.id !== undefined)
                 .map(friend => (
                     <p key={friend.id}>
-                        <strong><UserName userId1={friend.user_1} userId2={friend.user_2} /></strong> {friend.status}
+                        <strong><FriendName userId1={friend.user_1} userId2={friend.user_2} /></strong> {friend.status}
                     </p>
                 ))}
                 <div ref={friendsEndRef}/>

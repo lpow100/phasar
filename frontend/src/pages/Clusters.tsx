@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import postJson from "../postJson";
+import DisplayName from "../components/DisplayName";
+import useScrollToBottom from "../hooks/useScrollToBottom";
+import { useEffect, useState } from "react";
 import { getCookieValue } from "../../../cookie-funcs";
 import { NavLink } from "react-router-dom";
-import { getHttpUrl } from "../env_ip";
+import getSessionJson from "../getSessionJson";
 
 interface Group {
     group_id: number;
@@ -17,13 +20,7 @@ function Cluster() {
     };
 
     const createCluster = async () => {
-        const response = await fetch(getHttpUrl(`new-cluster`), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ username:friendUsername, session_id:getCookieValue("RigelSessionID") })
-        });
+        const response = await postJson("new-cluster", { username:friendUsername, session_id:getCookieValue("RigelSessionID") });
 
         const json = await response.json();
         if (response.ok) {
@@ -33,72 +30,11 @@ function Cluster() {
         }
     }
 
-    const groupsEndRef = useRef<HTMLDivElement | null>(null);
-        
-    const scrollToBottom = () => {
-        groupsEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
+    const groupsEndRef = useScrollToBottom(groups);
 
     useEffect(() => {
-        scrollToBottom();
-    }, [groups]);
-
-    const getGroupsName = async (id: number): Promise<string> => {
-        if (id === 0) return "Anonymous";
-        if (!id) return "";
-
-        try {
-            const response = await fetch(getHttpUrl(`get-group-name/${id}`), {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    // Don't forget your session token here eventually!
-                },
-            });
-
-            if (!response.ok) {
-                console.error("Server error:", await response.text());
-                return "Error!";
-            }
-
-            const json = await response.json();
-            
-            // Check your nesting! 
-            // Based on your previous backend code: { user: { username: "..." } }
-            return json.groupname.name || "Invalid User!";
-
-        } catch (err) {
-            console.error("Network failed:", err);
-            return "Connection Error";
-        }
-    }
-
-    const GroupName = ({ groupId }: { groupId: number }) => {
-        const [name, setName] = useState("...");
-
-        useEffect(() => {
-            getGroupsName(groupId).then(setName);
-        }, [groupId]);
-
-        return <span>{name}</span>;
-    };
-
-    const getGroups = async () => {
-        const response = await fetch(getHttpUrl(`get-user-groups`), {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'session_id': `Bearer ${getCookieValue("RigelSessionID")}` 
-            },
-        });
-
-        const json = await response.json();
-        setGroups(json.groups);
-    }
-
-    useEffect(() => {
-        getGroups();
-    },[])
+        getSessionJson<{ groups: Group[] }>("get-user-groups").then(data => setGroups(data.groups));
+    }, []);
 
     return (
         <>
@@ -120,7 +56,7 @@ function Cluster() {
             .filter(group => group !== undefined) // skip invalid messages
             .map(group => (
                 <p key={group.group_id}>
-                    <NavLink to={`/chat-clusters?group-id=${group.group_id}`}><strong><GroupName groupId={group.group_id}/></strong> </NavLink>
+                    <NavLink to={`/chat-clusters?group-id=${group.group_id}`}><strong><DisplayName kind="group" id={group.group_id} /></strong> </NavLink>
                 </p>
             ))}
             <div ref={groupsEndRef}/>
